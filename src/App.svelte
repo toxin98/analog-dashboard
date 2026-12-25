@@ -2,6 +2,7 @@
 <script>
   import { onMount } from "svelte";
   import { api } from "./api.js";
+  import { localStore } from "./services/localStore.js";
 
   import Header from "./components/Header.svelte";
   import Dashboard from "./components/Dashboard.svelte";
@@ -23,6 +24,7 @@
   // 弹窗与编辑态控制
   let isFormOpen = false;
   let editingRoll = null; // null 表示新建，对象表示正在编辑某卷
+  let notice = "";
 
   // 2. 倒序排列：提取下划线后的数字进行对比
   function sortRollsDescending(list) {
@@ -43,14 +45,15 @@
     nextId = "roll_" + String(max + 1).padStart(4, "0");
   }
 
-  async function loadAllData() {
+  async function loadAllData(forceRemote = false) {
     loading = true;
     error = null;
     try {
-      const [rollsData, camData] = await Promise.all([
-        api.getRolls(),
-        api.getCameras()
-      ]);
+      const data = forceRemote
+        ? await api.refresh()
+        : await Promise.all([api.getRolls(), api.getCameras()]).then(([rollsData, camData]) => ({ rolls: rollsData, cameras: camData }));
+      const rollsData = data.rolls;
+      const camData = data.cameras;
       rolls = sortRollsDescending(rollsData);
       cameras = camData.list || [];
       camerasSha = camData.sha;
@@ -122,6 +125,41 @@
     }
   }
 
+  async function exportBackup() {
+    const data = await localStore.exportData();
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `analog-dashboard-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    notice = "JSON 备份已导出";
+    setTimeout(() => notice = "", 3000);
+  }
+
+  async function importBackup(event) {
+    const file = event.currentTarget.files?.[0];
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      const count = Array.isArray(data) ? data.length : data.rolls?.length;
+      if (!Number.isInteger(count)) throw new Error("未找到 rolls 数组");
+      if (!confirm(`将导入 ${count} 卷胶卷并替换本机当前档案，继续吗？`)) return;
+      const imported = await localStore.importData(data);
+      rolls = sortRollsDescending(imported.rolls);
+      cameras = imported.cameras;
+      camerasSha = null;
+      calculateNextId();
+      notice = `已导入 ${rolls.length} 卷胶卷档案`;
+    } catch (e) {
+      alert(`导入失败：${e.message}`);
+    } finally {
+      event.currentTarget.value = "";
+      setTimeout(() => notice = "", 4000);
+    }
+  }
+
   onMount(loadAllData);
 </script>
 
@@ -130,8 +168,15 @@
     modeName={api.modeName} 
     bind:activeTab 
     {loading} 
-    onRefresh={loadAllData} 
+    onRefresh={() => loadAllData(true)} 
   />
+
+  <div class="data-tools">
+    <span class="local-state">数据保存在此设备</span>
+    <button on:click={exportBackup}>导出 JSON 备份</button>
+    <label class="import-button">导入 JSON<input type="file" accept="application/json,.json" on:change={importBackup} /></label>
+  </div>
+  {#if notice}<div class="notice-banner">{notice}</div>{/if}
 
   {#if error}
     <div class="error-banner"><strong>⚠️ 发生异常:</strong> {error}</div>
@@ -188,4 +233,9 @@
   .btn-add-roll { display: flex; align-items: center; gap: 4px; background: #2563eb; color: #ffffff; border: none; padding: 6px 14px 6px 10px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: background 0.15s ease; }
   .btn-add-roll:hover { background: #1d4ed8; }
   .error-banner { background: #fee2e2; border: 1px solid #f87171; color: #b91c1c; padding: 10px; border-radius: 6px; font-size: 0.85rem; margin-bottom: 16px; }
+  .data-tools { display:flex; align-items:center; justify-content:flex-end; gap:8px; margin:-8px 0 14px; font-size:.75rem; }
+  .local-state { color:#64748b; margin-right:auto; }
+  .data-tools button,.import-button { background:#fff; border:1px solid #d1d5db; border-radius:6px; padding:6px 9px; color:#475569; cursor:pointer; }
+  .import-button input { display:none; }
+  .notice-banner { background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; padding:8px 12px; border-radius:6px; margin-bottom:12px; font-size:.8rem; }
 </style>

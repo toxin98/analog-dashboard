@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f6f7f6">
+  <meta name="description" content="胶卷拍摄档案管理器">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <title>胶卷暗房</title>
   <!-- 1. 优先尝试同级目录的 ./config.js（开发/单目录平铺模式） -->
   <!-- 失败则回退尝试上上级的 ../../config.js（用户） -->
@@ -15,11 +19,10 @@
       fallback.onerror = () => console.log('未检测到 config.js，切换为 Worker 代理模式');
       document.head.appendChild(fallback);
     ">
-  </script></head>
+  </script>  <script type="module" crossorigin src="/assets/index-CMUM_g3V.js"></script>
+</head>
 <body>
   <div id="app"></div>
-
-  <!-- 2. 普通无 module 标签，兼容本地 file:/// 与线上静态托管 -->
-  <script src="./analog-dashboard.js"></script>
+
 </body>
 </html>

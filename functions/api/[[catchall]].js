@@ -5,8 +5,10 @@ export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
 
-  // 1. 只处理 /api/rolls 相关的请求
-  if (!url.pathname.startsWith("/api/rolls")) {
+  // 1. 只处理胶卷和相机接口
+  const isRollsApi = url.pathname.startsWith("/api/rolls");
+  const isCamerasApi = url.pathname.startsWith("/api/cameras");
+  if (!isRollsApi && !isCamerasApi) {
     return new Response("Not Found", { status: 404 });
   }
 
@@ -18,7 +20,19 @@ export async function onRequest(context) {
   });
 
   try {
-    // 3. 直接调用服务里的方法，不需要重复写任何 GitHub API 细节
+    // 2. 直接调用服务里的方法，不需要重复写任何 GitHub API 细节
+    if (isCamerasApi && request.method === "GET") {
+      const cameras = await service.getCameras();
+      return Response.json({ success: true, ...cameras });
+    }
+
+    if (isCamerasApi && request.method === "PUT") {
+      const body = await request.json();
+      const sha = await service.saveCameras(body.cameras || [], body.sha || null);
+      return Response.json({ success: true, sha });
+    }
+
+    // 3. 胶卷接口
     if (request.method === "GET") {
       const rolls = await service.getRolls();
       return Response.json({ success: true, rolls });

@@ -1,0 +1,19 @@
+{
+  "name": "胶卷暗房档案库",
+  "short_name": "胶卷档案",
+  "description": "胶卷拍摄档案管理器",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f6",
+  "theme_color": "#f6f7f6",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

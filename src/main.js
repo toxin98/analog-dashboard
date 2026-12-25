@@ -8,4 +8,14 @@ const app = mount(App, {
   target,
 });
 
+// 生产环境注册 Service Worker，使应用可安装并支持离线打开。
+// 使用相对路径，兼容 GitHub Pages 的项目子路径部署。
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((error) => {
+      console.warn("Service worker registration failed:", error);
+    });
+  });
+}
+
 export default app;
