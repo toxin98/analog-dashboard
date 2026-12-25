@@ -30,6 +30,9 @@ jobs:
       - name: Build frontend
         run: npm run build
 
+      - name: Generate Tauri platform icons
+        run: npx tauri icon public/icons/icon.svg --output src-tauri/icons
+
       - name: Build desktop executable
         run: cargo build --manifest-path src-tauri/Cargo.toml --release
 
